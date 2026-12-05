@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>zehuy.bid — Email Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--fg:#f5f5f5;--mut:#8a8a8a;--line:#222;--card:#0d0d0d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1a1a1a,#050505 60%);color:var(--fg);font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:64px 24px 24px;text-align:center}
+h1{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:clamp(38px,7vw,68px);margin:0;letter-spacing:.02em}
+header p{color:var(--mut);margin:12px auto 0;max-width:520px;line-height:1.6}
+main{width:100%;max-width:760px;margin:0 auto;padding:16px 20px 40px;flex:1}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:12px;color:var(--mut);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+input,select{width:100%;background:#000;color:var(--fg);border:1px solid #2a2a2a;border-radius:10px;padding:12px 14px;font:inherit;font-size:15px}
+input:focus,select:focus{outline:none;border-color:#fff}
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:10px;padding:12px 20px;border:1px solid #fff;background:#fff;color:#000;font-weight:500;transition:.15s}
+button:hover{background:#000;color:#fff}
+button.ghost{background:transparent;color:#fff;border-color:#333}
+button.ghost:hover{border-color:#fff}
+.hint{color:var(--mut);font-size:13px;margin-top:14px;line-height:1.5}
+</style>
+<header>
+  <h1>Email Generator</h1>
+  <p>Generate up to 100 unique addresses at once. Every address on the domain lands in the same inbox.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="row">
+      <div><label for="count">How many (1–100)</label><input id="count" type="number" min="1" max="100" value="10"></div>
+      <div><label for="domain">Domain</label><input id="domain" value="zehuy.bid" spellcheck="false" autocapitalize="off"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div><label for="style">Name style</label>
+        <select id="style">
+          <option value="words">Word + word (calm.falcon)</option>
+          <option value="person">First + last name (mark.stone)</option>
+          <option value="num">Word + number (falcon482)</option>
+          <option value="rand">Random letters (k3x9qa2m)</option>
+        </select></div>
+      <div><label for="sep">Separator</label>
+        <select id="sep"><option value=".">dot (.)</option><option value="_">underscore (_)</option><option value="">none</option><option value="-">dash (-)</option></select></div>
+    </div>
+    <div class="actions">
+      <button id="gen">Generate</button>
+      <button id="copyall" class="ghost">Copy all</button>
+    </div>
+    <div class="hint" id="msg"></div>
+  </div>
+</main>
+<style>
+#list{margin-top:18px;display:grid;gap:8px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;animation:in .25s ease both}
+.item span{font-family:ui-monospace,Menlo,monospace;font-size:14px;word-break:break-all}
+.item button{padding:6px 12px;font-size:13px;background:transparent;color:#fff;border-color:#333}
+.item button:hover{border-color:#fff;background:#000}
+.n{color:var(--mut);font-size:12px;width:28px;flex:none}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+<main style="padding-top:0"><div id="list"></div></main>
+<style>
+footer{border-top:1px solid var(--line);padding:18px 20px;display:flex;justify-content:center;align-items:center;gap:16px;color:var(--mut);font-size:13px;flex-wrap:wrap}
+footer a{color:#fff;text-decoration:none;border:1px solid #333;border-radius:999px;padding:6px 14px}
+footer a:hover{border-color:#fff}
+</style>
+<footer>
+  <span>powered by <b style="color:#fff">DevTop</b></span>
+  <a href="https://devtopmainsite.vercel.app/" target="_blank" rel="noopener">Go to our page</a>
+</footer>
+<script>
+(function(){
+  var A=["calm","brave","swift","quiet","bright","cosmic","dark","golden","silver","wild","lucky","noble","frozen","hidden","royal","rapid","sharp","silent","solar","urban","vivid","stormy","misty","crimson","amber","neon","iron","velvet","lunar","atomic"];
+  var N=["falcon","wolf","tiger","river","comet","pixel","raven","storm","ember","orbit","shadow","phoenix","harbor","canyon","arrow","delta","echo","forest","glacier","horizon","island","jungle","knight","lotus","meteor","nebula","ocean","panther","quartz","rocket","sparrow","thunder","vortex","willow","zenith"];
+  var F=["adam","bela","david","emma","felix","gabor","hanna","istvan","julia","kevin","laura","marco","nora","oliver","peter","rita","sara","tamas","viktor","zoe","anna","bence","clara","daniel","eva","fanni","greta","henrik","ivan","lili"];
+  var L=["stone","kovacs","nagy","szabo","horvath","kiss","varga","molnar","toth","farkas","fekete","lakatos","balogh","simon","fodor","rozsa","mezei","novak","brown","clark","hill","moon","rivers","frost","wood","day","fox","lane","north","wells"];
+  var ABC="abcdefghijkmnpqrstuvwxyz23456789";
+  var $=function(id){return document.getElementById(id)};
+  var current=[];
+  function rnd(n){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+  function pick(a){return a[rnd(a.length)]}
+  function make(style,sep){
+    if(style==="words")return pick(A)+sep+pick(N);
+    if(style==="person")return pick(F)+sep+pick(L);
+    if(style==="num")return pick(N)+sep+(100+rnd(900));
+    var s="";for(var i=0;i<8;i++)s+=ABC[rnd(ABC.length)];return s;
+  }
+  function note(t){$("msg").textContent=t}
+  function copy(text,ok){
+    function fallback(){var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();try{document.execCommand("copy");note(ok)}catch(e){note("Copy failed — select the text and copy manually.")}document.body.removeChild(t)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){note(ok)},fallback)}else fallback();
+  }
+  function render(){
+    var box=$("list");box.innerHTML="";
+    current.forEach(function(m,i){
+      var d=document.createElement("div");d.className="item";
+      var n=document.createElement("div");n.className="n";n.textContent=i+1;
+      var s=document.createElement("span");s.textContent=m;
+      var b=document.createElement("button");b.textContent="Copy";
+      b.onclick=function(){copy(m,"Copied "+m)};
+      d.appendChild(n);d.appendChild(s);d.appendChild(b);box.appendChild(d);
+    });
+  }
+  function generate(){
+    var c=parseInt($("count").value,10);
+    if(isNaN(c)||c<1)c=1;
+    var capped=c>100;if(capped)c=100;
+    $("count").value=c;
+    var dom=$("domain").value.trim().replace(/^@/,"").toLowerCase()||"zehuy.bid";
+    var style=$("style").value,sep=$("sep").value;
+    var seen={},out=[],tries=0;
+    while(out.length<c&&tries<c*200){
+      tries++;
+      var local=make(style,sep);
+      if(seen[local])continue;seen[local]=1;out.push(local+"@"+dom);
+    }
+    current=out;render();
+    note((capped?"Maximum is 100. ":"")+out.length+" unique address"+(out.length===1?"":"es")+" generated"+(out.length<c?" (ran out of unique combinations — try another style)":"")+".");
+  }
+  $("gen").onclick=generate;
+  $("copyall").onclick=function(){
+    if(!current.length){note("Generate some addresses first.");return}
+    copy(current.join("\n"),"Copied "+current.length+" addresses.");
+  };
+  generate();
+})();
+</script>
+</body>
+</html>
