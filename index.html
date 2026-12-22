@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hu">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>zehuy.bid — Email Generator</title>
+<title>zehuy.bid — Email & Postafiók</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -33,29 +33,30 @@ button.ghost:hover{border-color:#fff}
 .hint{color:var(--mut);font-size:13px;margin-top:14px;line-height:1.5}
 </style>
 <header>
-  <h1>Email Generator</h1>
-  <p>Generate up to 100 unique addresses at once. Every address on the domain lands in the same inbox.</p>
+  <h1>zehuy.bid</h1>
+  <p>Generálj egyszerre akár 100 címet, a leveleik a postafiókba érkeznek.</p>
+  <div class="tabs"><button id="tabGen" class="tab on">Generátor</button><button id="tabBox" class="tab">Postafiók</button></div>
 </header>
-<main>
+<main id="genPanel">
   <div class="panel">
     <div class="row">
-      <div><label for="count">How many (1–100)</label><input id="count" type="number" min="1" max="100" value="10"></div>
-      <div><label for="domain">Domain</label><input id="domain" value="zehuy.bid" spellcheck="false" autocapitalize="off"></div>
+      <div><label for="count">Darabszám (1–100)</label><input id="count" type="number" min="1" max="100" value="10"></div>
+      <div><label for="domain">Domain</label><input id="domain" value="zehuy.bid" readonly></div>
     </div>
     <div class="row" style="margin-top:14px">
-      <div><label for="style">Name style</label>
+      <div><label for="style">Név stílusa</label>
         <select id="style">
-          <option value="words">Word + word (calm.falcon)</option>
-          <option value="person">First + last name (mark.stone)</option>
-          <option value="num">Word + number (falcon482)</option>
-          <option value="rand">Random letters (k3x9qa2m)</option>
+          <option value="words">Szó + szó (calm.falcon)</option>
+          <option value="person">Kereszt- + vezetéknév (mark.stone)</option>
+          <option value="num">Szó + szám (falcon482)</option>
+          <option value="rand">Véletlen betűk (k3x9qa2m)</option>
         </select></div>
-      <div><label for="sep">Separator</label>
-        <select id="sep"><option value=".">dot (.)</option><option value="_">underscore (_)</option><option value="">none</option><option value="-">dash (-)</option></select></div>
+      <div><label for="sep">Elválasztó</label>
+        <select id="sep"><option value=".">pont (.)</option><option value="_">alulvonás (_)</option><option value="">nincs</option><option value="-">kötőjel (-)</option></select></div>
     </div>
     <div class="actions">
-      <button id="gen">Generate</button>
-      <button id="copyall" class="ghost">Copy all</button>
+      <button id="gen">Generálás</button>
+      <button id="copyall" class="ghost">Összes másolása</button>
     </div>
     <div class="hint" id="msg"></div>
   </div>
@@ -69,12 +70,98 @@ button.ghost:hover{border-color:#fff}
 .n{color:var(--mut);font-size:12px;width:28px;flex:none}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
-<main style="padding-top:0"><div id="list"></div></main>
+<main id="genList" style="padding-top:0"><div id="list"></div></main>
 <style>
 footer{border-top:1px solid var(--line);padding:18px 20px;display:flex;justify-content:center;align-items:center;gap:16px;color:var(--mut);font-size:13px;flex-wrap:wrap}
 footer a{color:#fff;text-decoration:none;border:1px solid #333;border-radius:999px;padding:6px 14px}
 footer a:hover{border-color:#fff}
 </style>
+<style>
+[hidden]{display:none!important}
+.tabs{display:flex;gap:8px;justify-content:center;margin-top:22px}
+.tab{background:transparent;color:#fff;border-color:#333}
+.tab.on{background:#fff;color:#000;border-color:#fff}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar input{flex:1;min-width:180px}
+.mail{display:block;width:100%;text-align:left;background:var(--card);color:#fff;border:1px solid var(--line);margin-bottom:8px}
+.mail:hover{background:var(--card);border-color:#fff}
+.mail small{display:block;color:var(--mut);margin-top:4px;word-break:break-all}
+#view{margin-top:14px}
+#view h2{font-size:18px;margin:14px 0 4px;word-break:break-word}
+#frame{width:100%;height:460px;border:0;border-radius:10px;background:#fff}
+#plain{white-space:pre-wrap;word-break:break-word;background:#000;border-radius:10px;padding:14px}
+</style>
+<main id="box" hidden>
+  <div class="panel" id="login">
+    <label for="pw">Postafiók jelszó</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="actions"><button id="enter">Belépés</button></div>
+  </div>
+  <div id="inbox" hidden>
+    <div class="bar"><input id="filter" placeholder="Szűrés címre, feladóra, tárgyra"><button id="refresh">Frissítés</button><button id="logout" class="ghost">Kilépés</button></div>
+    <div id="mails"></div>
+    <div id="view" class="panel" hidden></div>
+  </div>
+  <div class="hint" id="boxmsg"></div>
+</main>
+<script>
+(function(){
+  var API="https://zehuy-code-api.nemetimilan139.workers.dev";
+  var $=function(id){return document.getElementById(id)};
+  var key="",mails=[],timer=null;
+  try{key=sessionStorage.getItem("zb_key")||""}catch(e){}
+  function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+  function say(t){$("boxmsg").textContent=t}
+  function api(path,method){
+    return fetch(API+path,{method:method||"GET",headers:{Authorization:"Bearer "+key}}).then(function(r){
+      return r.json().then(function(j){if(!r.ok){if(r.status===401)logout();throw new Error(j.error)}return j});
+    });
+  }
+  function draw(){
+    var q=$("filter").value.trim().toLowerCase(),box=$("mails");box.innerHTML="";
+    var shown=mails.filter(function(m){return (m.to+" "+m.from+" "+m.subject).toLowerCase().indexOf(q)>=0});
+    shown.forEach(function(m){
+      var b=el("button",m.subject||"(nincs tárgy)","mail");
+      b.appendChild(el("small",m.from+" → "+m.to+" · "+new Date(m.ts).toLocaleString("hu-HU")));
+      b.onclick=function(){open(m.id)};box.appendChild(b);
+    });
+    if(!shown.length)box.appendChild(el("div","Még nincs levél.","hint"));
+  }
+  function load(){
+    return api("/api/mail").then(function(j){mails=j.mails;$("login").hidden=true;$("inbox").hidden=false;say("");draw()})
+      .catch(function(e){say("Hiba: "+e.message)});
+  }
+  function open(id){
+    api("/api/mail/"+id).then(function(m){
+      var v=$("view");v.innerHTML="";v.hidden=false;
+      v.appendChild(el("h2",m.subject||"(nincs tárgy)"));
+      v.appendChild(el("div",m.from+" → "+m.to,"hint"));
+      if(m.html){
+        var f=el("iframe");f.id="frame";
+        // script nem futhat, külső kép nem töltődik be
+        f.setAttribute("sandbox","allow-popups allow-popups-to-escape-sandbox");
+        f.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><meta name="referrer" content="no-referrer"><base target="_blank">'+m.html;
+        v.appendChild(f);
+      }else{var p=el("div",m.text||"(üres levél)");p.id="plain";v.appendChild(p)}
+      var a=el("div",null,"actions"),d=el("button","Törlés","ghost");
+      d.onclick=function(){api("/api/mail/"+id,"DELETE").then(function(){mails=mails.filter(function(x){return x.id!==id});v.hidden=true;draw()}).catch(function(e){say("Hiba: "+e.message)})};
+      a.appendChild(d);v.appendChild(a);v.scrollIntoView({behavior:"smooth"});
+    }).catch(function(e){say("Hiba: "+e.message)});
+  }
+  function tab(box){
+    $("box").hidden=!box;$("genPanel").hidden=box;$("genList").hidden=box;
+    $("tabBox").classList.toggle("on",box);$("tabGen").classList.toggle("on",!box);
+    clearInterval(timer);
+    if(box&&key){load();timer=setInterval(function(){if(!document.hidden&&key)load()},60000)}
+  }
+  function logout(){key="";try{sessionStorage.removeItem("zb_key")}catch(e){}mails=[];$("mails").innerHTML="";$("view").hidden=true;$("inbox").hidden=true;$("login").hidden=false}
+  $("enter").onclick=function(){key=$("pw").value;$("pw").value="";try{sessionStorage.setItem("zb_key",key)}catch(e){}tab(true)};
+  $("pw").onkeydown=function(e){if(e.key==="Enter")$("enter").click()};
+  $("refresh").onclick=load;$("logout").onclick=logout;$("filter").oninput=draw;
+  $("tabGen").onclick=function(){tab(false)};$("tabBox").onclick=function(){tab(true)};
+  window.openBox=function(a){$("filter").value=a;tab(true);draw()};
+})();
+</script>
 <footer>
   <span>powered by <b style="color:#fff">DevTop</b></span>
   <a href="https://devtopmainsite.vercel.app/" target="_blank" rel="noopener">Go to our page</a>
@@ -98,7 +185,7 @@ footer a:hover{border-color:#fff}
   }
   function note(t){$("msg").textContent=t}
   function copy(text,ok){
-    function fallback(){var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();try{document.execCommand("copy");note(ok)}catch(e){note("Copy failed — select the text and copy manually.")}document.body.removeChild(t)}
+    function fallback(){var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();try{document.execCommand("copy");note(ok)}catch(e){note("Nem sikerült, jelöld ki és másold kézzel.")}document.body.removeChild(t)}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){note(ok)},fallback)}else fallback();
   }
   function render(){
@@ -107,9 +194,10 @@ footer a:hover{border-color:#fff}
       var d=document.createElement("div");d.className="item";
       var n=document.createElement("div");n.className="n";n.textContent=i+1;
       var s=document.createElement("span");s.textContent=m;
-      var b=document.createElement("button");b.textContent="Copy";
-      b.onclick=function(){copy(m,"Copied "+m)};
-      d.appendChild(n);d.appendChild(s);d.appendChild(b);box.appendChild(d);
+      var b=document.createElement("button");b.textContent="Másolás";
+      b.onclick=function(){copy(m,"Kimásolva: "+m)};
+      var o=document.createElement("button");o.textContent="Levelek";o.onclick=function(){window.openBox(m)};
+      d.appendChild(n);d.appendChild(s);d.appendChild(o);d.appendChild(b);box.appendChild(d);
     });
   }
   function generate(){
@@ -126,14 +214,16 @@ footer a:hover{border-color:#fff}
       if(seen[local])continue;seen[local]=1;out.push(local+"@"+dom);
     }
     current=out;render();
-    note((capped?"Maximum is 100. ":"")+out.length+" unique address"+(out.length===1?"":"es")+" generated"+(out.length<c?" (ran out of unique combinations — try another style)":"")+".");
+    note((capped?"Legfeljebb 100. ":"")+out.length+" cím generálva.");
+    try{localStorage.setItem("zb_addrs",JSON.stringify(out))}catch(e){}
   }
   $("gen").onclick=generate;
   $("copyall").onclick=function(){
-    if(!current.length){note("Generate some addresses first.");return}
-    copy(current.join("\n"),"Copied "+current.length+" addresses.");
+    if(!current.length){note("Előbb generálj címeket.");return}
+    copy(current.join("\n"),current.length+" cím kimásolva.");
   };
-  generate();
+  try{current=JSON.parse(localStorage.getItem("zb_addrs"))||[]}catch(e){}
+  if(current.length)render();else generate();
 })();
 </script>
 </body>
